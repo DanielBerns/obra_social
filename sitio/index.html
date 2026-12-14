@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solvencia Actuarial y Reaseguro Catastrófico en Obras Sociales y Fondos de Salud</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Barra Superior Fija -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">&Sigma;N</span>
+        <span>
+          <span class="brand-title">Laboratorio Actuarial de Salud</span>
+          <span class="brand-subtitle">Tarificación de Solvencia y Simulador Stop-Loss Catastrófico</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación Principal">
+        <a href="#simulator" class="active">Simulador Interactivo</a>
+        <a href="#rules-comparison">Reglas de Cuota</a>
+        <a href="#article">Artículo Completo</a>
+        <a href="#worked-examples">Ejemplos</a>
+        <a href="#bibliography">Bibliografía</a>
+        <a href="../site/index.html" class="lang-switch" title="View English Version">English &nearr;</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Sección Hero -->
+  <section id="top" class="hero">
+    <div class="hero-inner">
+      <span class="eyebrow">Teoría Actuarial del Riesgo y Economía de la Salud</span>
+      <h1>Tarificación de Solvencia y Reaseguro Catastrófico en Fondos Solidarios de Salud</h1>
+      <p>
+        ¿Cuál debe ser el aporte mensual de cada uno de los <strong>N</strong> afiliados cuando las prestaciones médicas corrientes tienen media <strong>X</strong> y desviación estándar <strong>Y</strong>, mientras que unos pocos casos anuales <strong>n &lt; N/1000</strong> requieren tratamientos de altísimo costo <strong>Z &gt; 10.000&middot;X</strong> cubiertos mediante un contrato con una aseguradora? Explore el tablero Monte Carlo en vivo o lea el artículo técnico completo.
+      </p>
+    </div>
+  </section>
+
+  <!-- Espacio Principal -->
+  <main class="container">
+    <section id="simulator" aria-labelledby="sim-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="sim-heading">Laboratorio Interactivo de Simulación Analítica y Monte Carlo</h2>
+          <p>Modifique tamaño del padrón, dispersión prestacional, casos catastróficos y cláusulas del contrato de seguro para evaluar la solvencia plurianual.</p>
+        </div>
+      </div>
+
+      <!-- Escenarios Preconfigurados -->
+      <div class="presets-bar" role="region" aria-label="Escenarios Preconfigurados">
+        <span class="presets-label">Escenarios:</span>
+        <button type="button" class="preset-btn active" data-preset="mid_insured">
+          1. Obra Social (N=5.000) + Seguro Stop-Loss
+        </button>
+        <button type="button" class="preset-btn" data-preset="mid_uninsured">
+          2. Mismo Padrón Sin Seguro con B=176 (Ruina por Saltos)
+        </button>
+        <button type="button" class="preset-btn" data-preset="micro_pool">
+          3. Padrón Chico (N=100, Penalidad por Asimetría)
+        </button>
+        <button type="button" class="preset-btn" data-preset="coinsurance_lag">
+          4. Trampa de Coseguro (10%) y Reintegro a 2 Meses
+        </button>
+        <button type="button" class="preset-btn" data-preset="large_corr">
+          5. Padrón Grande (N=100k) + Shock Sistémico (&rho;=0,015)
+        </button>
+      </div>
+
+      <div class="sim-grid">
+        <!-- Panel Lateral: Tablero de Control de Parámetros -->
+        <aside class="controls-panel" aria-label="Parámetros de Simulación">
+          <div class="controls-header">
+            <h3>Tablero de Control de Parámetros</h3>
+            <button type="button" id="btn-rerun" class="btn-run" title="Generar nuevas trayectorias aleatorias Monte Carlo">
+              &#x21bb; Nueva Semilla
+            </button>
+          </div>
+
+          <!-- Grupo 1: Población y Gasto Corriente -->
+          <div class="control-group">
+            <h4 class="group-title">1. Población y Prestaciones Corrientes</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-N-log">Población Afiliada (N)</label>
+                <span id="val-N" class="control-value">5.000</span>
+              </div>
+              <input type="range" id="ctrl-N-log" min="1.69897" max="5.0" step="0.01" value="3.69897" />
+              <span class="control-hint">Escala logarítmica entre 50 y 100.000 afiliados</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-X">Gasto Medio Mensual Corriente (X)</label>
+                <span id="val-X" class="control-value">100</span>
+              </div>
+              <input type="range" id="ctrl-X" min="20" max="1000" step="10" value="100" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cv">Dispersión Corriente (CV = Y/X)</label>
+                <span id="val-cv" class="control-value">4,0 (Y=400)</span>
+              </div>
+              <input type="range" id="ctrl-cv" min="0.5" max="10.0" step="0.1" value="4.0" />
+              <span class="control-hint">En salud el CV individual suele ubicarse entre 3,0 y 10,0</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-skew">Asimetría Individual (&gamma;<sub>1</sub>)</label>
+                <span id="val-skew" class="control-value">0</span>
+              </div>
+              <input type="range" id="ctrl-skew" min="0" max="30" step="1" value="0" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-rho">Correlación Sistémica (&rho;)</label>
+                <span id="val-rho" class="control-value">0,000</span>
+              </div>
+              <input type="range" id="ctrl-rho" min="0" max="0.05" step="0.001" value="0" />
+              <span class="control-hint">Brotes epidémicos, estacionalidad o inflación médica</span>
+            </div>
+          </div>
+
+          <!-- Grupo 2: Casos Catastróficos -->
+          <div class="control-group">
+            <h4 class="group-title">2. Casos Catastróficos (n, Z)</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-rate">Incidencia Anual (cada 1.000 afil.)</label>
+                <span id="val-cat-rate" class="control-value">0,50 (n&#772;=2,5/año)</span>
+              </div>
+              <input type="range" id="ctrl-cat-rate" min="0" max="2.0" step="0.05" value="0.50" />
+              <span class="control-hint">El régimen n &lt; N/1000 equivale a &lt; 1,00 cada 1.000/año</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-mult">Múltiplo de Costo (Z / X)</label>
+                <span id="val-cat-mult" class="control-value">12.000&times; (1,20M)</span>
+              </div>
+              <input type="range" id="ctrl-cat-mult" min="1000" max="25000" step="500" value="12000" />
+              <span class="control-hint">Terapias de altísimo costo: Z &gt; 10.000&middot;X por caso</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-cv">Variabilidad del Costo CV<sub>Z</sub></label>
+                <span id="val-cat-cv" class="control-value">0,00</span>
+              </div>
+              <input type="range" id="ctrl-cat-cv" min="0" max="0.50" step="0.05" value="0.00" />
+            </div>
+          </div>
+
+          <!-- Grupo 3: Contrato de Seguro -->
+          <div class="control-group">
+            <h4 class="group-title">3. Contrato con Aseguradora (Stop-Loss)</h4>
+
+            <div class="toggle-row">
+              <label for="ctrl-ins-on">Cubrir Z mediante Seguro</label>
+              <label class="switch" aria-label="Activar Contrato de Seguro">
+                <input type="checkbox" id="ctrl-ins-on" checked />
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div id="ins-params-block">
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-eta">Recargo de la Aseguradora (&eta;)</label>
+                  <span id="val-eta" class="control-value">25%</span>
+                </div>
+                <input type="range" id="ctrl-eta" min="0" max="0.60" step="0.01" value="0.25" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-ded">Franquicia / Deducible (D / X)</label>
+                  <span id="val-ded" class="control-value">0&times; (0)</span>
+                </div>
+                <input type="range" id="ctrl-ded" min="0" max="500" step="10" value="0" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-coins">Coseguro Retenido (c)</label>
+                  <span id="val-coins" class="control-value">0%</span>
+                </div>
+                <input type="range" id="ctrl-coins" min="0" max="0.30" step="0.01" value="0" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-cap">Tope de Cobertura por Caso (L)</label>
+                </div>
+                <select id="ctrl-cap">
+                  <option value="0" selected>Sin Tope (Cobertura Ilimitada)</option>
+                  <option value="20000">20.000 &middot; X por caso</option>
+                  <option value="15000">15.000 &middot; X por caso</option>
+                  <option value="10000">10.000 &middot; X por caso (¡Tope Activo!)</option>
+                  <option value="8000">8.000 &middot; X por caso (Tope Severo)</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-lag">Modalidad de Pago / Reintegro</label>
+                </div>
+                <select id="ctrl-lag">
+                  <option value="0" selected>Pago Directo al Prestador (0 meses)</option>
+                  <option value="1">Pago y Reintegro (demora de 1 mes)</option>
+                  <option value="2">Pago y Reintegro (demora de 2 meses)</option>
+                  <option value="3">Pago y Reintegro (demora de 3 meses)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grupo 4: Política de Solvencia y Simulación -->
+          <div class="control-group">
+            <h4 class="group-title">4. Política de Solvencia y Simulación</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-conf">Nivel de Confianza (1 &minus; &alpha;)</label>
+              </div>
+              <select id="ctrl-conf">
+                <option value="0.90">90,0% (&alpha; = 10%, z = 1,282)</option>
+                <option value="0.95">95,0% (&alpha; = 5%, z = 1,645)</option>
+                <option value="0.98">98,0% (&alpha; = 2%, z = 2,054)</option>
+                <option value="0.99" selected>99,0% (&alpha; = 1%, z = 2,326)</option>
+                <option value="0.995">99,5% (&alpha; = 0,5%, z = 2,576)</option>
+                <option value="0.999">99,9% (&alpha; = 0,1%, z = 3,090)</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-reserve">Reserva Inicial R<sub>0</sub> (meses de N&middot;X)</label>
+                <span id="val-reserve" class="control-value">1,00 mes</span>
+              </div>
+              <input type="range" id="ctrl-reserve" min="0" max="6.0" step="0.25" value="1.0" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-admin">Gastos Administrativos (e)</label>
+                <span id="val-admin" class="control-value">0%</span>
+              </div>
+              <input type="range" id="ctrl-admin" min="0" max="0.20" step="0.01" value="0" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-rule">Fórmula de Cuota Mensual Activa</label>
+              </div>
+              <select id="ctrl-rule">
+                <option value="cf_jump" selected>Ajustada por Asimetría + Saltos Poisson (Recomendada)</option>
+                <option value="clt">Teorema Central del Límite (Normal Base)</option>
+                <option value="reserve_lundberg">Difusión con Reserva R₀ (Regla de Lundberg)</option>
+                <option value="cantelli">Cota Superior de Cantelli (Libre de Distribución)</option>
+                <option value="manual">Cuota Mensual Manual</option>
+              </select>
+            </div>
+
+            <div class="control-row" id="manual-bill-row" style="display: none;">
+              <div class="control-label">
+                <label for="ctrl-manual-bill">Cuota Mensual Manual (B)</label>
+                <span id="val-manual-bill" class="control-value">176</span>
+              </div>
+              <input type="range" id="ctrl-manual-bill" min="50" max="800" step="1" value="176" />
+            </div>
+
+            <div class="control-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+              <div>
+                <label for="ctrl-horizon" class="control-hint" style="margin-bottom: 0.2rem;">Horizonte</label>
+                <select id="ctrl-horizon">
+                  <option value="12">12 meses</option>
+                  <option value="24">24 meses</option>
+                  <option value="36" selected>36 meses</option>
+                  <option value="60">60 meses</option>
+                </select>
+              </div>
+              <div>
+                <label for="ctrl-trials" class="control-hint" style="margin-bottom: 0.2rem;">Trayectorias MC</label>
+                <select id="ctrl-trials">
+                  <option value="500">500 sim.</option>
+                  <option value="1200" selected>1.200 sim.</option>
+                  <option value="2500">2.500 sim.</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Área Derecha: Indicadores, Alertas, Gráficos y Tabla -->
+        <div class="results-workspace">
+          <!-- Alerta Diagnóstica en Vivo -->
+          <div id="diagnostic-banner" class="diagnostic-banner" role="status" aria-live="polite">
+            Inicializando motor actuarial&hellip;
+          </div>
+
+          <!-- 6 Tarjetas KPI -->
+          <div class="kpi-grid">
+            <div class="kpi-card highlight">
+              <div class="kpi-title">Cuota Mensual Activa / Afiliado</div>
+              <div id="kpi-bill" class="kpi-value">&mdash;</div>
+              <div id="kpi-bill-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Referencia Sin Seguro (1 Mes)</div>
+              <div id="kpi-uninsured" class="kpi-value">&mdash;</div>
+              <div id="kpi-uninsured-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Tasa Mensual de Déficit (MC)</div>
+              <div id="kpi-month-def" class="kpi-value">&mdash;</div>
+              <div id="kpi-month-def-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Prob. Plurianual de Ruina de Caja</div>
+              <div id="kpi-ruin" class="kpi-value">&mdash;</div>
+              <div id="kpi-ruin-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Estrato Catastrófico y Prima</div>
+              <div id="kpi-cat" class="kpi-value">&mdash;</div>
+              <div id="kpi-cat-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Reserva Final (Mediana / P5)</div>
+              <div id="kpi-end-res" class="kpi-value">&mdash;</div>
+              <div id="kpi-end-res-sub" class="kpi-sub">&mdash;</div>
+            </div>
+          </div>
+
+          <!-- Gráficos -->
+          <div class="charts-grid">
+            <!-- Gráfico 1: Abanico de Reservas de Caja -->
+            <div class="chart-card wide">
+              <div class="chart-header">
+                <div>
+                  <h4>1. Evolución Plurianual de la Reserva de Caja y Umbral de Ruina</h4>
+                  <p class="chart-subtitle">Saldo de caja simulado (en meses de presupuesto corriente N&middot;X), incluyendo casos catastróficos y demoras de reintegro.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0f62fe;"></span>Mediana de Caja</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:rgba(15,98,254,0.22);"></span>Banda P5&ndash;P95</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#64748b;"></span>Trayectorias Solventes</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Trayectorias en Ruina (&lt; 0)</span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-reserve"></canvas>
+              </div>
+            </div>
+
+            <!-- Gráfico 2: Histograma de Gasto Mensual por Afiliado -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h4>2. Distribución del Costo Mensual por Afiliado</h4>
+                  <p class="chart-subtitle">Densidad empírica del egreso mensual por afiliado frente a la cuota activa B.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0d9488;"></span>Meses Cubiertos</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Déficit (&gt; B)</span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-hist"></canvas>
+              </div>
+            </div>
+
+            <!-- Gráfico 3: Curva de Economías de Escala -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h4>3. Economías de Escala: Cuota Requerida vs. Población N</h4>
+                  <p class="chart-subtitle">Cuota mensual requerida para N &isin; [50, 100.000] (escala log), Con vs. Sin Seguro.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0f62fe;"></span>Con Stop-Loss</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>Sin Seguro</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0d9488;"></span>Con Reserva R<sub>0</sub></span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-scale"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Descomposición y Tabla Comparativa -->
+          <div id="rules-comparison" class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4>4. Descomposición de la Cuota Mensual y Comparación de Reglas Actuariales vs. Monte Carlo</h4>
+                <p class="chart-subtitle">Estructura de costos de la cuota activa por afiliado y auditoría comparativa de fórmulas analíticas.</p>
+              </div>
+            </div>
+
+            <div class="breakdown-bar" aria-label="Descomposición de la Cuota Mensual">
+              <div id="seg-routine" class="breakdown-seg" style="background:#0f62fe;" title="Gasto Corriente Esperado"></div>
+              <div id="seg-ins" class="breakdown-seg" style="background:#0d9488;" title="Prima de Seguro Stop-Loss"></div>
+              <div id="seg-ret-cat" class="breakdown-seg" style="background:#d97706;" title="Media Catastrófica Retenida"></div>
+              <div id="seg-safety" class="breakdown-seg" style="background:#7c3aed;" title="Recargo de Seguridad"></div>
+              <div id="seg-admin" class="breakdown-seg" style="background:#64748b;" title="Gastos Administrativos"></div>
+            </div>
+            <div id="breakdown-legend" class="chart-legend" style="margin-bottom: 1rem;"></div>
+
+            <div class="comparison-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Metodología de Tarificación</th>
+                    <th class="num">Cuota Bruta / Afil.</th>
+                    <th class="num">Margen de Seguridad</th>
+                    <th class="num">Recargo s/ Media Pura</th>
+                    <th>Régimen Actuarial y Validez</th>
+                  </tr>
+                </thead>
+                <tbody id="formula-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Artículo Técnico Completo en Español -->
+    <article id="article" class="article-wrapper">
+      <div class="article-content">
+        <div class="article-meta">
+          <strong>Resumen &mdash;</strong> Los fondos mutuales y solidarios de salud &mdash;como las <em>obras sociales universitarias</em>, las mutuales regionales y los planes autofinanciados&mdash; recaudan cuotas mensuales iguales o reglamentadas entre <span class="math" data-tex="N"><i>N</i></span> afiliados para afrontar gastos médicos agregados inciertos. Fijar el aporte mensual exactamente igual al costo medio esperado <span class="math" data-tex="X"><i>X</i></span> genera cerca de un 50% de probabilidad de déficit en cualquier mes dado y lleva a la insolvencia en el mediano plazo. Este artículo desarrolla la arquitectura actuarial completa de tarificación: primero para prestaciones corrientes con media <span class="math" data-tex="X"><i>X</i></span> y desviación estándar <span class="math" data-tex="Y"><i>Y</i></span> (incorporando asimetría positiva extrema, cotas libres de distribución de Cantelli, reservas multimensuales de Cram&eacute;r&ndash;Lundberg y correlación sistémica <span class="math" data-tex="\rho">&rho;</span>), y luego incorporando unos pocos casos anuales <span class="math" data-tex="n < N/1000"><i>n</i> &lt; <i>N</i>/1000</span> que demandan tratamientos de altísimo costo <span class="math" data-tex="Z > 10{,}000\,X"><i>Z</i> &gt; 10.000<i>X</i></span> cubiertos mediante un contrato con una compañía aseguradora.
+        </div>
+
+        <h2>1. El Problema Base de Mancomunación del Riesgo</h2>
+        <p>
+          Consideremos una población de <span class="math" data-tex="N"><i>N</i></span> individuos cubiertos durante un período mensual. Sean <span class="math" data-tex="C_1, C_2, \dots, C_N \ge 0"><i>C</i><sub>1</sub>, &hellip;, <i>C<sub>N</sub></i> &ge; 0</span> los gastos médicos mensuales de cada afiliado, con media individual <span class="math" data-tex="\mathbb{E}[C_i] = X">E[<i>C<sub>i</sub></i>] = <i>X</i></span> y desviación estándar <span class="math" data-tex="\text{DE}(C_i) = Y">DE(<i>C<sub>i</sub></i>) = <i>Y</i></span>. El gasto mensual agregado es <span class="math" data-tex="T = \sum_{i=1}^N C_i"><i>T</i> = &Sigma;<i>C<sub>i</sub></i></span> y el costo realizado por afiliado es <span class="math" data-tex="\bar{C} = T/N"><i>C&#772;</i> = <i>T</i>/<i>N</i></span>. Bajo independencia estadística entre afiliados, las varianzas se suman linealmente:
+        </p>
+
+        <div class="math-block" data-tex="\mathbb{E}[T] = N X, \qquad \sigma_T = \sqrt{N}\,Y \quad \Longrightarrow \quad \mathbb{E}[\bar{C}] = X, \qquad \sigma_{\bar{C}} = \frac{Y}{\sqrt{N}}.">
+          E[<i>T</i>] = <i>N X</i>, &emsp; &sigma;<sub><i>T</i></sub> = &radic;<i>N</i> &middot; <i>Y</i> &emsp; &rArr; &emsp; E[<i>C&#772;</i>] = <i>X</i>, &emsp; &sigma;<sub><i>C&#772;</i></sub> = <i>Y</i> / &radic;<i>N</i>
+        </div>
+
+        <h3>1.1 Por Qué No Existe Certeza del 100% sin Nivel de Confianza (1 &minus; &alpha;)</h3>
+        <p>
+          A menos que las prestaciones tengan un tope máximo estricto, la cola superior del gasto sanitario no está acotada y <strong>ninguna cuota mensual finita garantiza una probabilidad exactamente igual a 0% de déficit</strong> sin reservas previas. En la teoría colectiva del riesgo (Lundberg, 1903; Cram&eacute;r, 1930; Bowers et al., 1997), el administrador fija una tolerancia de déficit <span class="math" data-tex="\alpha \in (0,1)">&alpha; &isin; (0, 1)</span> (nivel de confianza <span class="math" data-tex="1 - \alpha">1 &minus; &alpha;</span>) tal que <span class="math" data-tex="\Pr(N B < T) \le \alpha">Pr(<i>N B</i> &lt; <i>T</i>) &le; &alpha;</span>.
+        </p>
+
+        <h3>1.2 La Ley de la Raíz Cuadrada (Teorema Central del Límite)</h3>
+        <p>
+          Para <span class="math" data-tex="N"><i>N</i></span> suficientemente grande, el Teorema Central del Límite implica <span class="math" data-tex="\bar{C} \approx \mathcal{N}(X, Y^2/N)"><i>C&#772;</i> &approx; Normal(<i>X</i>, <i>Y</i><sup>2</sup>/<i>N</i>)</span>, determinando la cuota mensual base por afiliado:
+        </p>
+
+        <div class="math-block" data-tex="B = X + z_{1-\alpha}\,\frac{Y}{\sqrt{N}}, \qquad \frac{B - X}{X} = \frac{z_{1-\alpha}\,(Y/X)}{\sqrt{N}}">
+          <i>B</i> = <i>X</i> + <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i> / &radic;<i>N</i>), &emsp; (<i>B</i> &minus; <i>X</i>) / <i>X</i> = <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i>/<i>X</i>) / &radic;<i>N</i>
+        </div>
+
+        <p>
+          donde <span class="math" data-tex="z_{0.95} \approx 1.645"><i>z</i><sub>0,95</sub> &approx; 1,645</span>, <span class="math" data-tex="z_{0.99} \approx 2.326"><i>z</i><sub>0,99</sub> &approx; 2,326</span> y <span class="math" data-tex="z_{0.999} \approx 3.090"><i>z</i><sub>0,999</sub> &approx; 3,090</span>. La evidencia empírica en economía de la salud &mdash;el Experimento RAND (Manning et al., 1987) y los estudios de concentración del gasto (Berk y Monheit, 2001, donde el 1% de los pacientes explica ~27% del gasto sanitario total)&mdash; demuestra coeficientes de variación muy altos, <span class="math" data-tex="\text{CV} = Y/X \in [3, 10]">CV = <i>Y</i>/<i>X</i> &isin; [3, 10]</span>, penalizando severamente a las poblaciones pequeñas.
+        </p>
+
+        <h2>2. Cuatro Ajustes Estructurales en Fondos Reales de Salud</h2>
+
+        <h3>2.1 Asimetría Positiva Extrema y Cota de Cantelli</h3>
+        <p>
+          Debido a que los gastos médicos presentan fuerte asimetría hacia episodios graves (<span class="math" data-tex="\gamma_1 = \mathbb{E}[(C_i-X)^3]/Y^3 \in [5, 40]">&gamma;<sub>1</sub> &isin; [5, 40]</span>), el cuantil normal subestima los picos mensuales cuando <span class="math" data-tex="N"><i>N</i></span> es pequeño o mediano. La <strong>expansión Normal-Power de Cornish&ndash;Fisher</strong> (Cornish y Fisher, 1938; Bowers et al., 1997) corrige el cuantil a orden <span class="math" data-tex="O(1/\sqrt{N})"><i>O</i>(1/&radic;<i>N</i>)</span>, mientras que la <strong>desigualdad de Cantelli</strong> (Cantelli, 1910) brinda un techo estricto válido para cualquier distribución con varianza finita:
+        </p>
+
+        <div class="math-block" data-tex="B_{\text{CF}} \approx X + \left[z_{1-\alpha} + \frac{\gamma_1}{6\sqrt{N}}\left(z_{1-\alpha}^2 - 1\right)\right]\frac{Y}{\sqrt{N}}, \qquad B_{\text{Cantelli}} = X + \sqrt{\frac{1-\alpha}{\alpha}}\,\frac{Y}{\sqrt{N}}.">
+          <i>B</i><sub>CF</sub> &approx; <i>X</i> + [<i>z</i><sub>1&minus;&alpha;</sub> + (&gamma;<sub>1</sub> / 6&radic;<i>N</i>)(<i>z</i><sub>1&minus;&alpha;</sub><sup>2</sup> &minus; 1)] &middot; (<i>Y</i> / &radic;<i>N</i>), &emsp; <i>B</i><sub>Cantelli</sub> = <i>X</i> + &radic;((1&minus;&alpha;)/&alpha;) &middot; (<i>Y</i> / &radic;<i>N</i>)
+        </div>
+
+        <h3>2.2 Supervivencia Multimensual y Reserva de Contingencia (R<sub>0</sub>)</h3>
+        <p>
+          Una seguridad mensual del 99% sin reservas acumuladas implica aún un <span class="math" data-tex="1 - 0.99^{12} \approx 11.4\%">1 &minus; 0,99<sup>12</sup> &approx; 11,4%</span> de probabilidad anual de sufrir al menos un mes deficitario. Por el contrario, si la entidad mantiene una <strong>reserva inicial <span class="math" data-tex="R_0 > 0"><i>R</i><sub>0</sub> &gt; 0</span></strong> y retiene superávits mensuales, la aproximación de difusión de Cram&eacute;r&ndash;Lundberg (Cram&eacute;r, 1930; Dickson, 2016) arroja una probabilidad de ruina última <span class="math" data-tex="\psi(R_0) \approx \exp(-2(B-X)R_0 / Y^2)">&psi;(<i>R</i><sub>0</sub>) &approx; exp(&minus;2(<i>B</i>&minus;<i>X</i>)<i>R</i><sub>0</sub> / <i>Y</i><sup>2</sup>)</span>. Imponer <span class="math" data-tex="\psi(R_0) \le \alpha">&psi;(<i>R</i><sub>0</sub>) &le; &alpha;</span> reduce el recargo mensual de <span class="math" data-tex="O(1/\sqrt{N})"><i>O</i>(1/&radic;<i>N</i>)</span> a <span class="math" data-tex="O(1/N)"><i>O</i>(1/<i>N</i>)</span> cuando <span class="math" data-tex="R_0 = m N X"><i>R</i><sub>0</sub> = <i>m N X</i></span>:
+        </p>
+
+        <div class="math-block" data-tex="B_{\text{res}} \approx X + \frac{\ln(1/\alpha)}{2 R_0}\,Y^2 = X\left(1 + \frac{\ln(1/\alpha)}{2 m N}\,\text{CV}^2\right).">
+          <i>B</i><sub>res</sub> &approx; <i>X</i> + [ln(1/&alpha;) / (2<i>R</i><sub>0</sub>)] &middot; <i>Y</i><sup>2</sup> = <i>X</i> [1 + ln(1/&alpha;) &middot; CV<sup>2</sup> / (2 <i>m N</i>)]
+        </div>
+
+        <h3>2.3 Correlación Sistémica (&rho; &gt; 0) y Gastos Operativos</h3>
+        <p>
+          Olas epidémicas, aumentos arancelarios y saltos cambiarios o farmacéuticos inducen correlación positiva <span class="math" data-tex="\rho > 0">&rho; &gt; 0</span> entre afiliados, reemplazando <span class="math" data-tex="Y/\sqrt{N}"><i>Y</i>/&radic;<i>N</i></span> por <span class="math" data-tex="Y\sqrt{(1-\rho)/N + \rho}"><i>Y</i>&radic;((1&minus;&rho;)/<i>N</i> + &rho;)</span> &mdash;que converge a un piso irreductible <span class="math" data-tex="\sqrt{\rho}\,Y">&radic;&rho;&middot;<i>Y</i></span> cuando <span class="math" data-tex="N \to \infty"><i>N</i> &rarr; &infin;</span>. Sumando gastos administrativos fijos <span class="math" data-tex="A"><i>A</i></span> y proporcionales <span class="math" data-tex="e"><i>e</i></span>, la cuota bruta resulta <span class="math" data-tex="B_{\text{total}} = (B + A)/(1 - e)"><i>B</i><sub>total</sub> = (<i>B</i> + <i>A</i>)/(1 &minus; <i>e</i>)</span>.
+        </p>
+
+        <h2>3. Tratamientos Catastróficos (n &lt; N/1000, Z &gt; 10.000&middot;X) y Seguro Stop-Loss</h2>
+
+        <h3>3.1 La Paradoja de Escala de las Terapias de Altísimo Costo</h3>
+        <p>
+          Supongamos que <span class="math" data-tex="\bar{n} = \mathbb{E}[n] < N/1000"><i>n&#772;</i> = E[<i>n</i>] &lt; <i>N</i>/1000</span> casos anuales requieren terapias de costo unitario <span class="math" data-tex="Z > 10{,}000\,X"><i>Z</i> &gt; 10.000<i>X</i></span> (biológicos, oncología, terapias génicas, trasplantes). Aunque la incidencia anual <span class="math" data-tex="\bar{n}/N < 10^{-3}"><i>n&#772;</i>/<i>N</i> &lt; 10<sup>&minus;3</sup></span> sea pequeña, el múltiplo de costo <span class="math" data-tex="Z/X > 10^4"><i>Z</i>/<i>X</i> &gt; 10<sup>4</sup></span> es enorme y su producto es de orden unidad:
+        </p>
+
+        <div class="math-block" data-tex="\mu_{\text{cat}} = \frac{\bar{n}\,\mathbb{E}[Z]}{12\,N} = \frac{5}{6}\left(\frac{\bar{n}}{N/1000}\right)\left(\frac{\mathbb{E}[Z]}{10{,}000\,X}\right) X.">
+          &mu;<sub>cat</sub> = (<i>n&#772;</i> &middot; E[<i>Z</i>]) / (12 <i>N</i>) = (5/6) &middot; [<i>n&#772;</i> / (<i>N</i>/1000)] &middot; [E[<i>Z</i>] / (10.000<i>X</i>)] &middot; <i>X</i>
+        </div>
+
+        <p>
+          Sin seguro, los arribos mensuales siguen un proceso de Poisson disperso <span class="math" data-tex="\lambda_{\text{mes}} = \bar{n}/12 < N/12{,}000">&lambda;<sub>mes</sub> = <i>n&#772;</i>/12 &lt; <i>N</i>/12.000</span>. En cualquier obra social con <span class="math" data-tex="N < 10{,}000"><i>N</i> &lt; 10.000</span>, <strong>un solo caso catastrófico supera el 100% del presupuesto mensual corriente <span class="math" data-tex="N X"><i>N X</i></span> de toda la población</strong>, invalidando tanto el Teorema Central del Límite como las reservas sin reaseguro.
+        </p>
+
+        <h3>3.2 Tarificación Mediante Contrato con Aseguradora</h3>
+        <p>
+          Una compañía aseguradora mancomuna múltiples carteras (Borch, 1962; Arrow, 1974) y cobra una prima mensual capitada fija por afiliado <span class="math" data-tex="P_{\text{seg}} = (1 + \eta)\frac{\bar{n}\,\mathbb{E}[Z]}{12\,N}"><i>P</i><sub>seg</sub> = (1 + &eta;) <i>n&#772;</i> E[<i>Z</i>] / (12<i>N</i>)</span>, donde <span class="math" data-tex="\eta">&eta;</span> es su recargo comercial. Cuando <span class="math" data-tex="(X, Y)">(<i>X</i>, <i>Y</i>)</span> miden el gasto corriente (excluyendo <span class="math" data-tex="Z"><i>Z</i></span>), la cuota mensual con cobertura total es:
+        </p>
+
+        <div class="math-block" data-tex="B = X + (1 + \eta)\,\frac{\bar{n}\,\mathbb{E}[Z]}{12\,N} + z_{1-\alpha}\,\frac{Y}{\sqrt{N}}.">
+          <i>B</i> = <i>X</i> + (1 + &eta;) &middot; [<i>n&#772;</i> E[<i>Z</i>] / (12<i>N</i>)] + <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i> / &radic;<i>N</i>)
+        </div>
+
+        <p>
+          (Si <span class="math" data-tex="X"><i>X</i></span> e <span class="math" data-tex="Y"><i>Y</i></span> provenían de series históricas totales que ya incluían <span class="math" data-tex="Z"><i>Z</i></span>, <span class="math" data-tex="1+\eta">1 + &eta;</span> se reemplaza por <span class="math" data-tex="\eta">&eta;</span> e <span class="math" data-tex="Y"><i>Y</i></span> cae drásticamente a <span class="math" data-tex="Y_{\text{reg}} = \sqrt{Y^2 - \bar{n}\,\mathbb{E}[Z^2]/(12N)}"><i>Y</i><sub>reg</sub> = &radic;(<i>Y</i><sup>2</sup> &minus; <i>n&#772;</i> E[<i>Z</i><sup>2</sup>]/(12<i>N</i>))</span>.)
+        </p>
+
+        <h3>3.3 Trampas Contractuales: Coseguros, Topes y Demoras de Reintegro</h3>
+        <ul>
+          <li><strong>Franquicias Fijas Moderadas (<span class="math" data-tex="D \sim 50\,X"><i>D</i> &sim; 50<i>X</i></span>) Son Inocuas:</strong> Retener un deducible fijo pequeño apenas altera <span class="math" data-tex="Y_{\text{ef}}"><i>Y</i><sub>ef</sub></span> y evita pagar el recargo <span class="math" data-tex="\eta">&eta;</span> sobre el primer tramo.</li>
+          <li><strong>El Coseguro Porcentual (<span class="math" data-tex="c > 0"><i>c</i> &gt; 0</span>) Es Peligroso:</strong> Retener apenas un <span class="math" data-tex="c = 10\%"><i>c</i> = 10%</span> de <span class="math" data-tex="Z = 12{,}000\,X"><i>Z</i> = 12.000<i>X</i></span> reintroduce saltos discretos de <span class="math" data-tex="1{,}200\,X">1.200<i>X</i></span>, exigiendo mucho más capital de respaldo que el 10% ahorrado en prima.</li>
+          <li><strong>Iliquidez por Pago y Reintegro (<span class="math" data-tex="\tau_{\text{lag}} > 0">&tau;<sub>lag</sub> &gt; 0</span>):</strong> Si la entidad debe adelantar <span class="math" data-tex="Z"><i>Z</i></span> al proveedor y esperar 1&ndash;3 meses el reintegro de la aseguradora, puede quebrar financieramente por caja pese a ser solvente en lo devengado, salvo que pacte <strong>pago directo al prestador</strong> o mantenga una línea crediticia <span class="math" data-tex="L_{\text{caja}} \ge k_{1-\alpha}(\lambda_{\text{lag}})\,Z"><i>L</i><sub>caja</sub> &ge; <i>k</i><sub>1&minus;&alpha;</sub>(&lambda;<sub>lag</sub>)&middot;<i>Z</i></span>.</li>
+        </ul>
+
+        <!-- Ejemplos Numéricos con Carga Directa al Simulador -->
+        <h2 id="worked-examples">4. Ejemplos Numéricos Desarrollados</h2>
+        <p>Pulse <strong>Cargar en Simulador &uarr;</strong> en cualquiera de los casos de estudio para transferir sus parámetros exactos al tablero y observar las trayectorias Monte Carlo a 36 meses.</p>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Ejemplo 1: Penalidad en Padrón Chico y Asimetría (N = 100, Gasto Corriente)</h3>
+            <button type="button" class="btn-load-example" data-preset="micro_pool">Cargar en Simulador &uarr;</button>
+          </div>
+          <p>
+            Con <span class="math" data-tex="N = 100"><i>N</i> = 100</span>, <span class="math" data-tex="X = 100"><i>X</i> = 100</span>, <span class="math" data-tex="Y = 500"><i>Y</i> = 500</span> (<span class="math" data-tex="\text{CV}=5">CV = 5</span>) y asimetría <span class="math" data-tex="\gamma_1 = 15">&gamma;<sub>1</sub> = 15</span> al 99% de confianza mensual (sin reserva ni estrato catastrófico), el TCL normal sugiere <strong>216,32</strong> (+116,3%), mientras que el ajuste por asimetría de Cornish&ndash;Fisher exige <strong>271,47</strong> (+171,5%) y la cota de Cantelli llega a <strong>597,49</strong>. En cambio, para <span class="math" data-tex="N = 2{,}500"><i>N</i> = 2.500</span> con 1 mes de reserva (<span class="math" data-tex="R_0 = 250{,}000"><i>R</i><sub>0</sub> = 250.000</span>), la cuota de Lundberg cae a <strong>102,30</strong> (+2,3%).
+          </p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Ejemplo 2: Obra Social Universitaria (N = 5.000) &mdash; Con vs. Sin Reaseguro Stop-Loss</h3>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn-load-example" data-preset="mid_insured">Cargar Con Seguro &uarr;</button>
+              <button type="button" class="btn-load-example" style="background:#b45309; border-color:#b45309;" data-preset="mid_uninsured">Cargar Sin Seguro &uarr;</button>
+            </div>
+          </div>
+          <p>
+            Con <span class="math" data-tex="N = 5{,}000"><i>N</i> = 5.000</span>, gasto corriente <span class="math" data-tex="X = 100, Y = 400"><i>X</i> = 100, <i>Y</i> = 400</span>, y <span class="math" data-tex="\bar{n} = 2.5"><i>n&#772;</i> = 2,5</span> casos catastróficos/año (<span class="math" data-tex="0.5/1000">0,5 cada 1.000/año</span>) de costo <span class="math" data-tex="Z = 12{,}000\,X = 1{,}200{,}000"><i>Z</i> = 1.200.000</span>:
+          </p>
+          <ul>
+            <li><strong>Sin seguro:</strong> La tasa mensual <span class="math" data-tex="\lambda_{\text{mes}} = 0.2083">&lambda;<sub>mes</sub> = 0,2083</span> tiene una probabilidad de <span class="math" data-tex="1.89\% > 1\%">1,89% &gt; 1%</span> de registrar 2 o más casos en un mismo mes (480,00/afiliado), requiriendo <strong>B &approx; 593,16</strong> sin reservas (y si cobra 176,00 autosegurándose, enfrenta un ~47,6% de probabilidad de ruina en 3 años).</li>
+            <li><strong>Con Contrato Stop-Loss (<span class="math" data-tex="\eta = 25\%">&eta; = 25%</span>):</strong> El costo catastrófico puro es <span class="math" data-tex="\mu_{\text{cat}} = 50.00">&mu;<sub>cat</sub> = 50,00</span>; la prima aseguradora es <span class="math" data-tex="P_{\text{seg}} = 62.50"><i>P</i><sub>seg</sub> = 62,50</span>; la cobertura corriente al 99% es 113,16 &rarr; <strong>B = 175,66</strong> con 0,0% de ruina a 3 años (o <strong>163,24</strong> respaldada por 1 mes de reserva <span class="math" data-tex="R_0 = 500{,}000"><i>R</i><sub>0</sub> = 500.000</span>).</li>
+          </ul>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Ejemplo 3: La Trampa del Coseguro (c = 10%) y Reintegro a 2 Meses</h3>
+            <button type="button" class="btn-load-example" data-preset="coinsurance_lag">Cargar en Simulador &uarr;</button>
+          </div>
+          <p>
+            Aceptar un 10% de coseguro (<span class="math" data-tex="c = 0.10"><i>c</i> = 0,10</span>) ahorra solo 6,25/mes en prima pero deja saltos de 120.000 por paciente. Peor aún: si la póliza reintegra con <strong>2 meses de demora</strong> en vez de pagar directamente al proveedor, un fondo con 1 mes de reserva (<span class="math" data-tex="R_0 = 500{,}000"><i>R</i><sub>0</sub> = 500.000</span>) sufre cesación de pagos de caja (<span class="math" data-tex="-700{,}000">&minus;700.000</span>) ante la primera factura de <span class="math" data-tex="1{,}200{,}000">1.200.000</span> &mdash;elevando la ruina de caja al ~98,7% en 36 meses frente a menos de 1% de ruina devengada.
+          </p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Ejemplo 4: Padrón Grande (N = 100.000) bajo Correlación Sistémica (&rho; = 0,015)</h3>
+            <button type="button" class="btn-load-example" data-preset="large_corr">Cargar en Simulador &uarr;</button>
+          </div>
+          <p>
+            Con <span class="math" data-tex="N = 100{,}000"><i>N</i> = 100.000</span>, el riesgo corriente independiente casi desaparece (<span class="math" data-tex="400/\sqrt{100{,}000} = 1.26">400/&radic;100.000 = 1,26</span>, margen de +2,94). Pero una correlación leve <span class="math" data-tex="\rho = 0.015">&rho; = 0,015</span> (epidemia o shock de precios médicos) eleva la desviación per cápita a <strong>49,01</strong>, multiplicando casi por 17 el recargo al 99% hasta <strong>+114,01</strong> (<span class="math" data-tex="B = 276.50"><i>B</i> = 276,50</span>).
+          </p>
+        </div>
+
+        <!-- Bibliografía Académica Verificada -->
+        <h2 id="bibliography">5. Bibliografía</h2>
+        <ol class="bib-list">
+          <li>
+            <strong>Arrow, K. J. (1963).</strong> Uncertainty and the welfare economics of medical care. <em>The American Economic Review</em>, 53(5), 941&ndash;973.
+            <a href="https://www.jstor.org/stable/1812044" target="_blank" rel="noopener">JSTOR: 1812044</a> (Reimpreso en <em>Bulletin of the World Health Organization</em>, 2004, 82(2), 141&ndash;149; PMCID: PMC2585909).
+          </li>
+          <li>
+            <strong>Arrow, K. J. (1974).</strong> Optimal insurance and generalized deductibles. <em>Scandinavian Actuarial Journal</em>, 1974(1), 1&ndash;42.
+            <a href="https://doi.org/10.1080/03461238.1974.10408659" target="_blank" rel="noopener">doi:10.1080/03461238.1974.10408659</a>
+          </li>
+          <li>
+            <strong>Berk, M. L., &amp; Monheit, A. C. (2001).</strong> The concentration of health care expenditures, revisited. <em>Health Affairs</em>, 20(2), 9&ndash;18.
+            <a href="https://doi.org/10.1377/hlthaff.20.2.9" target="_blank" rel="noopener">doi:10.1377/hlthaff.20.2.9</a>
+          </li>
+          <li>
+            <strong>Borch, K. (1962).</strong> Equilibrium in a reinsurance market. <em>Econometrica</em>, 30(3), 424&ndash;444.
+          </li>
+          <li>
+            <strong>Bowers, N. L., Gerber, H. U., Hickman, J. C., Jones, D. A., &amp; Nesbitt, C. J. (1997).</strong> <em>Actuarial Mathematics</em> (2nd ed.). Schaumburg, IL: Society of Actuaries. ISBN 978-0-938959-46-5.
+          </li>
+          <li>
+            <strong>Cantelli, F. P. (1910).</strong> Intorno ad un teorema fondamentale della teoria del rischio. <em>Bollettino dell'Associazione degli Attuari Italiani</em>, 1&ndash;23.
+          </li>
+          <li>
+            <strong>Cornish, E. A., &amp; Fisher, R. A. (1938).</strong> Moments and cumulants in the specification of distributions. <em>Revue de l'Institut International de Statistique / Review of the International Statistical Institute</em>, 5(4), 307&ndash;320.
+            <a href="https://doi.org/10.2307/1400905" target="_blank" rel="noopener">doi:10.2307/1400905</a>
+          </li>
+          <li>
+            <strong>Cram&eacute;r, H. (1930).</strong> <em>On the Mathematical Theory of Risk</em>. Skandia Jubilee Volume. Stockholm: Centraltryckeriet.
+          </li>
+          <li>
+            <strong>Dickson, D. C. M. (2016).</strong> <em>Insurance Risk and Ruin</em> (2nd ed.). Cambridge: Cambridge University Press. ISBN 978-1-107-15460-5.
+            <a href="https://doi.org/10.1017/9781316650776" target="_blank" rel="noopener">doi:10.1017/9781316650776</a>
+          </li>
+          <li>
+            <strong>Klugman, S. A., Panjer, H. H., &amp; Willmot, G. E. (2019).</strong> <em>Loss Models: From Data to Decisions</em> (5th ed.). Hoboken, NJ: John Wiley &amp; Sons. ISBN 978-1-119-52375-8.
+          </li>
+          <li>
+            <strong>Lundberg, F. (1903).</strong> <em>I. Approximerad Framst&auml;llning af Sannolikhetsfunktionen. II. &Aring;terf&ouml;rs&auml;kring af Kollektivrisker</em> (Tesis doctoral, Universidad de Uppsala). Uppsala: Almqvist &amp; Wiksell.
+          </li>
+          <li>
+            <strong>Manning, W. G., Newhouse, J. P., Duan, N., Keeler, E. B., Leibowitz, A., &amp; Marquis, M. S. (1987).</strong> Health insurance and the demand for medical care: Evidence from a randomized experiment. <em>The American Economic Review</em>, 77(3), 251&ndash;277.
+          </li>
+        </ol>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    Simulador Actuarial y Artículo Técnico para Fondos Solidarios de Salud &mdash; Sitio web estático sin dependencias externas para uso local o publicación web.
+  </footer>
+
+  <script src="simulation.js"></script>
+</body>
+</html>

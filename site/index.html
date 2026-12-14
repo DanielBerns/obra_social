@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actuarial Solvency &amp; Catastrophic Reinsurance in Medical Risk Pools</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">&Sigma;N</span>
+        <span>
+          <span class="brand-title">Medical Risk Pool Lab</span>
+          <span class="brand-subtitle">Actuarial Solvency Pricing &amp; Catastrophic Stop-Loss Simulator</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#simulator" class="active">Interactive Simulator</a>
+        <a href="#rules-comparison">Pricing Rules</a>
+        <a href="#article">Full Article</a>
+        <a href="#worked-examples">Worked Examples</a>
+        <a href="#bibliography">Bibliography</a>
+        <a href="../sitio/index.html" class="lang-switch" title="Ver versión en Español">Español &nearr;</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="top" class="hero">
+    <div class="hero-inner">
+      <span class="eyebrow">Actuarial Risk Theory &amp; Health Economics</span>
+      <h1>Solvency Pricing and Catastrophic Reinsurance in Mutual Medical Risk Pools</h1>
+      <p>
+        How much must each of <strong>N</strong> members contribute monthly when routine medical care has mean <strong>X</strong> and standard deviation <strong>Y</strong>, while a sparse stream of <strong>n &lt; N/1000</strong> annual cases requires ultra-costly treatments <strong>Z &gt; 10,000&middot;X</strong> covered through an insurance contract? Explore the live Monte Carlo dashboard below or read the complete analytical article.
+      </p>
+    </div>
+  </section>
+
+  <!-- Interactive Simulation Workspace -->
+  <main class="container">
+    <section id="simulator" aria-labelledby="sim-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="sim-heading">Interactive Monte Carlo &amp; Analytical Simulation Lab</h2>
+          <p>Adjust population size, routine volatility, catastrophic treatments, and stop-loss contract clauses to stress-test multi-year solvency.</p>
+        </div>
+      </div>
+
+      <!-- Scenario Presets -->
+      <div class="presets-bar" role="region" aria-label="Scenario Presets">
+        <span class="presets-label">Presets:</span>
+        <button type="button" class="preset-btn active" data-preset="mid_insured">
+          1. University Pool (N=5,000) + Full Stop-Loss
+        </button>
+        <button type="button" class="preset-btn" data-preset="mid_uninsured">
+          2. Same Pool Uninsured at B=176 (Jump Ruin)
+        </button>
+        <button type="button" class="preset-btn" data-preset="micro_pool">
+          3. Micro Pool (N=100, Skewness Penalty)
+        </button>
+        <button type="button" class="preset-btn" data-preset="coinsurance_lag">
+          4. Coinsurance &amp; 2-Mo Reimbursement Lag Trap
+        </button>
+        <button type="button" class="preset-btn" data-preset="large_corr">
+          5. Large Pool (N=100k) + Systemic Shock (&rho;=0.015)
+        </button>
+      </div>
+
+      <div class="sim-grid">
+        <!-- Left Sidebar: Parameter Control Dashboard -->
+        <aside class="controls-panel" aria-label="Simulation Parameters">
+          <div class="controls-header">
+            <h3>Parameter Control Dashboard</h3>
+            <button type="button" id="btn-rerun" class="btn-run" title="Run fresh Monte Carlo sample paths">
+              &#x21bb; New Seed
+            </button>
+          </div>
+
+          <!-- Group 1: Population & Routine Services -->
+          <div class="control-group">
+            <h4 class="group-title">1. Population &amp; Routine Services</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-N-log">Population Size (N)</label>
+                <span id="val-N" class="control-value">5,000</span>
+              </div>
+              <input type="range" id="ctrl-N-log" min="1.69897" max="5.0" step="0.01" value="3.69897" />
+              <span class="control-hint">Log-scaled from 50 to 100,000 covered members</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-X">Routine Monthly Mean (X)</label>
+                <span id="val-X" class="control-value">100</span>
+              </div>
+              <input type="range" id="ctrl-X" min="20" max="1000" step="10" value="100" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cv">Routine Dispersion (CV = Y/X)</label>
+                <span id="val-cv" class="control-value">4.0 (Y=400)</span>
+              </div>
+              <input type="range" id="ctrl-cv" min="0.5" max="10.0" step="0.1" value="4.0" />
+              <span class="control-hint">Healthcare individual CV typically spans 3.0 to 10.0</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-skew">Individual Skewness (&gamma;<sub>1</sub>)</label>
+                <span id="val-skew" class="control-value">10</span>
+              </div>
+              <input type="range" id="ctrl-skew" min="0" max="30" step="1" value="10" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-rho">Systemic Correlation (&rho;)</label>
+                <span id="val-rho" class="control-value">0.000</span>
+              </div>
+              <input type="range" id="ctrl-rho" min="0" max="0.05" step="0.001" value="0" />
+              <span class="control-hint">Epidemics, seasonal waves, or macro medical inflation</span>
+            </div>
+          </div>
+
+          <!-- Group 2: Catastrophic Layer -->
+          <div class="control-group">
+            <h4 class="group-title">2. Catastrophic Cases (n, Z)</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-rate">Annual Incidence (per 1,000)</label>
+                <span id="val-cat-rate" class="control-value">0.50 (n&#772;=2.5/yr)</span>
+              </div>
+              <input type="range" id="ctrl-cat-rate" min="0" max="2.0" step="0.05" value="0.50" />
+              <span class="control-hint">Regime n &lt; N/1000 corresponds to &lt; 1.00 per 1,000/yr</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-mult">Treatment Cost Multiple (Z / X)</label>
+                <span id="val-cat-mult" class="control-value">12,000&times; (1.20M)</span>
+              </div>
+              <input type="range" id="ctrl-cat-mult" min="1000" max="25000" step="500" value="12000" />
+              <span class="control-hint">Ultra-costly therapies: Z &gt; 10,000&middot;X per case</span>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-cat-cv">Catastrophic Cost CV<sub>Z</sub></label>
+                <span id="val-cat-cv" class="control-value">0.15</span>
+              </div>
+              <input type="range" id="ctrl-cat-cv" min="0" max="0.50" step="0.05" value="0.15" />
+            </div>
+          </div>
+
+          <!-- Group 3: Insurance Contract -->
+          <div class="control-group">
+            <h4 class="group-title">3. Stop-Loss Insurance Contract</h4>
+
+            <div class="toggle-row">
+              <label for="ctrl-ins-on">Cover Z via Insurance Contract</label>
+              <label class="switch" aria-label="Toggle Insurance Contract">
+                <input type="checkbox" id="ctrl-ins-on" checked />
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div id="ins-params-block">
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-eta">Insurer Loading (&eta;)</label>
+                  <span id="val-eta" class="control-value">25%</span>
+                </div>
+                <input type="range" id="ctrl-eta" min="0" max="0.60" step="0.01" value="0.25" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-ded">Attachment Deductible (D / X)</label>
+                  <span id="val-ded" class="control-value">0&times; (0)</span>
+                </div>
+                <input type="range" id="ctrl-ded" min="0" max="500" step="10" value="0" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-coins">Pool Coinsurance Share (c)</label>
+                  <span id="val-coins" class="control-value">0%</span>
+                </div>
+                <input type="range" id="ctrl-coins" min="0" max="0.30" step="0.01" value="0" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-cap">Per-Case Policy Limit (L)</label>
+                </div>
+                <select id="ctrl-cap">
+                  <option value="0" selected>Uncapped (Unlimited Cover)</option>
+                  <option value="20000">20,000 &middot; X per case</option>
+                  <option value="15000">15,000 &middot; X per case</option>
+                  <option value="10000">10,000 &middot; X per case (Binding!)</option>
+                  <option value="8000">8,000 &middot; X per case (Severe Cap)</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control-label">
+                  <label for="ctrl-lag">Settlement / Reimbursement Lag</label>
+                </div>
+                <select id="ctrl-lag">
+                  <option value="0" selected>Direct Provider Settlement (0 mo lag)</option>
+                  <option value="1">Pay &amp; Reimburse (1-month lag)</option>
+                  <option value="2">Pay &amp; Reimburse (2-month lag)</option>
+                  <option value="3">Pay &amp; Reimburse (3-month lag)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 4: Solvency Policy & Monte Carlo -->
+          <div class="control-group">
+            <h4 class="group-title">4. Solvency Policy &amp; Simulation</h4>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-conf">Target Confidence (1 &minus; &alpha;)</label>
+              </div>
+              <select id="ctrl-conf">
+                <option value="0.90">90.0% (&alpha; = 10%, z = 1.282)</option>
+                <option value="0.95">95.0% (&alpha; = 5%, z = 1.645)</option>
+                <option value="0.98">98.0% (&alpha; = 2%, z = 2.054)</option>
+                <option value="0.99" selected>99.0% (&alpha; = 1%, z = 2.326)</option>
+                <option value="0.995">99.5% (&alpha; = 0.5%, z = 2.576)</option>
+                <option value="0.999">99.9% (&alpha; = 0.1%, z = 3.090)</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-reserve">Initial Reserve R<sub>0</sub> (months of N&middot;X)</label>
+                <span id="val-reserve" class="control-value">1.00 mo</span>
+              </div>
+              <input type="range" id="ctrl-reserve" min="0" max="6.0" step="0.25" value="1.0" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-admin">Admin Expense Ratio (e)</label>
+                <span id="val-admin" class="control-value">0%</span>
+              </div>
+              <input type="range" id="ctrl-admin" min="0" max="0.20" step="0.01" value="0" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <label for="ctrl-rule">Active Bill Pricing Formula</label>
+              </div>
+              <select id="ctrl-rule">
+                <option value="cf_jump" selected>Skewness + Poisson-Jump Adjusted (Recommended)</option>
+                <option value="clt">Baseline Central Limit Theorem (Normal)</option>
+                <option value="reserve_lundberg">Reserve-Backed Diffusion (Lundberg Rule)</option>
+                <option value="cantelli">Cantelli Distribution-Free Upper Bound</option>
+                <option value="manual">Manual Monthly Bill Override</option>
+              </select>
+            </div>
+
+            <div class="control-row" id="manual-bill-row" style="display: none;">
+              <div class="control-label">
+                <label for="ctrl-manual-bill">Manual Monthly Bill (B)</label>
+                <span id="val-manual-bill" class="control-value">175</span>
+              </div>
+              <input type="range" id="ctrl-manual-bill" min="50" max="800" step="1" value="175" />
+            </div>
+
+            <div class="control-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+              <div>
+                <label for="ctrl-horizon" class="control-hint" style="margin-bottom: 0.2rem;">Horizon</label>
+                <select id="ctrl-horizon">
+                  <option value="12">12 months</option>
+                  <option value="24">24 months</option>
+                  <option value="36" selected>36 months</option>
+                  <option value="60">60 months</option>
+                </select>
+              </div>
+              <div>
+                <label for="ctrl-trials" class="control-hint" style="margin-bottom: 0.2rem;">MC Paths</label>
+                <select id="ctrl-trials">
+                  <option value="500">500 paths</option>
+                  <option value="1200" selected>1,200 paths</option>
+                  <option value="2500">2,500 paths</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Workspace: KPIs, Diagnostics, Charts & Formula Table -->
+        <div class="results-workspace">
+          <!-- Live Actuarial Diagnostic Alert -->
+          <div id="diagnostic-banner" class="diagnostic-banner" role="status" aria-live="polite">
+            Initializing actuarial engine&hellip;
+          </div>
+
+          <!-- 6 Live KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card highlight">
+              <div class="kpi-title">Active Monthly Bill / Member</div>
+              <div id="kpi-bill" class="kpi-value">&mdash;</div>
+              <div id="kpi-bill-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Uninsured 1-Mo Safe Benchmark</div>
+              <div id="kpi-uninsured" class="kpi-value">&mdash;</div>
+              <div id="kpi-uninsured-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">MC Single-Month Deficit Rate</div>
+              <div id="kpi-month-def" class="kpi-value">&mdash;</div>
+              <div id="kpi-month-def-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Multi-Year Cash Ruin Prob.</div>
+              <div id="kpi-ruin" class="kpi-value">&mdash;</div>
+              <div id="kpi-ruin-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Catastrophic Layer &amp; Premium</div>
+              <div id="kpi-cat" class="kpi-value">&mdash;</div>
+              <div id="kpi-cat-sub" class="kpi-sub">&mdash;</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-title">Ending Reserve (Median / P5)</div>
+              <div id="kpi-end-res" class="kpi-value">&mdash;</div>
+              <div id="kpi-end-res-sub" class="kpi-sub">&mdash;</div>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="charts-grid">
+            <!-- Chart 1: Multi-Month Reserve Fan Chart -->
+            <div class="chart-card wide">
+              <div class="chart-header">
+                <div>
+                  <h4>1. Multi-Month Cash Reserve Trajectories &amp; Ruin Threshold</h4>
+                  <p class="chart-subtitle">Simulated cash balance (in months of routine budget N&middot;X) across the horizon, including catastrophic arrivals and reimbursement lags.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0f62fe;"></span>Median Cash</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:rgba(15,98,254,0.22);"></span>P5&ndash;P95 Band</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#64748b;"></span>Solvent Sample Paths</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Ruined Paths (&lt; 0)</span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-reserve"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Monthly Cost Per Person Distribution -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h4>2. Monthly Cost per Member Distribution</h4>
+                  <p class="chart-subtitle">Empirical density of monthly net outlay per member vs. active monthly bill B.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0d9488;"></span>Active Pool</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#dc2626;"></span>Shortfall (&gt; B)</span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-hist"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 3: Pool-Size Scaling Curve -->
+            <div class="chart-card">
+              <div class="chart-header">
+                <div>
+                  <h4>3. Economies of Scale: Bill vs. Population N</h4>
+                  <p class="chart-subtitle">Required monthly bill across N &isin; [50, 100,000] (log scale), Insured vs. Uninsured.</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0f62fe;"></span>With Stop-Loss</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>Uninsured</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background:#0d9488;"></span>With Reserve R<sub>0</sub></span>
+                </div>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-scale"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pricing Rules Breakdown & Comparison Table -->
+          <div id="rules-comparison" class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h4>4. Monthly Bill Decomposition &amp; Analytical Pricing Rules vs. Monte Carlo Quantile</h4>
+                <p class="chart-subtitle">Breakdown of the active monthly bill per person and side-by-side audit of actuarial pricing rules.</p>
+              </div>
+            </div>
+
+            <div class="breakdown-bar" aria-label="Monthly Bill Breakdown">
+              <div id="seg-routine" class="breakdown-seg" style="background:#0f62fe;" title="Routine Expected Cost"></div>
+              <div id="seg-ins" class="breakdown-seg" style="background:#0d9488;" title="Stop-Loss Insurance Premium"></div>
+              <div id="seg-ret-cat" class="breakdown-seg" style="background:#d97706;" title="Retained Catastrophic Mean"></div>
+              <div id="seg-safety" class="breakdown-seg" style="background:#7c3aed;" title="Risk Safety Margin"></div>
+              <div id="seg-admin" class="breakdown-seg" style="background:#64748b;" title="Administrative Expenses"></div>
+            </div>
+            <div id="breakdown-legend" class="chart-legend" style="margin-bottom: 1rem;"></div>
+
+            <div class="comparison-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Pricing Methodology</th>
+                    <th class="num">Gross Bill / Person</th>
+                    <th class="num">Safety Margin</th>
+                    <th class="num">Surcharge over Pure Mean</th>
+                    <th>Actuarial Regime &amp; Validity</th>
+                  </tr>
+                </thead>
+                <tbody id="formula-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full Publication-Grade Article -->
+    <article id="article" class="article-wrapper">
+      <div class="article-content">
+        <div class="article-meta">
+          <strong>Abstract &mdash;</strong> Mutual health pools&mdash;such as university health funds (<em>obras sociales universitarias</em>), employer self-funded plans, and regional medical cooperatives&mdash;collect monthly contributions from <span class="math" data-tex="N"><i>N</i></span> members to finance uncertain aggregate medical expenditures. Setting the monthly bill equal to the pure expected cost <span class="math" data-tex="X"><i>X</i></span> produces a ~50% deficit probability in any single month and near-certain ruin over multi-year horizons. This article derives the complete solvency pricing architecture: first for routine care with mean <span class="math" data-tex="X"><i>X</i></span> and standard deviation <span class="math" data-tex="Y"><i>Y</i></span> (incorporating heavy medical skewness, Cantelli bounds, Cram&eacute;r&ndash;Lundberg contingency reserves, and systemic correlation <span class="math" data-tex="\rho">&rho;</span>), and second for rare catastrophic treatments (<span class="math" data-tex="n < N/1000"><i>n</i> &lt; <i>N</i>/1000</span> annual cases costing <span class="math" data-tex="Z > 10{,}000\,X"><i>Z</i> &gt; 10,000<i>X</i></span>) transferred through specific stop-loss reinsurance contracts.
+        </div>
+
+        <h2>1. The Baseline Risk-Pooling Problem</h2>
+        <p>
+          Consider a population of <span class="math" data-tex="N"><i>N</i></span> covered individuals over a one-month accounting period. Let <span class="math" data-tex="C_1, C_2, \dots, C_N \ge 0"><i>C</i><sub>1</sub>, &hellip;, <i>C<sub>N</sub></i> &ge; 0</span> denote each member's monthly medical expenditure, with individual mean <span class="math" data-tex="\mathbb{E}[C_i] = X">E[<i>C<sub>i</sub></i>] = <i>X</i></span> and standard deviation <span class="math" data-tex="\text{SD}(C_i) = Y">SD(<i>C<sub>i</sub></i>) = <i>Y</i></span>. Aggregate monthly expenditure is <span class="math" data-tex="T = \sum_{i=1}^N C_i"><i>T</i> = &Sigma;<i>C<sub>i</sub></i></span>, and the realized expenditure per member is <span class="math" data-tex="\bar{C} = T/N"><i>C&#772;</i> = <i>T</i>/<i>N</i></span>. Under mutual independence across members, variances add linearly:
+        </p>
+
+        <div class="math-block" data-tex="\mathbb{E}[T] = N X, \qquad \sigma_T = \sqrt{N}\,Y \quad \Longrightarrow \quad \mathbb{E}[\bar{C}] = X, \qquad \sigma_{\bar{C}} = \frac{Y}{\sqrt{N}}.">
+          E[<i>T</i>] = <i>N X</i>, &emsp; &sigma;<sub><i>T</i></sub> = &radic;<i>N</i> &middot; <i>Y</i> &emsp; &rArr; &emsp; E[<i>C&#772;</i>] = <i>X</i>, &emsp; &sigma;<sub><i>C&#772;</i></sub> = <i>Y</i> / &radic;<i>N</i>
+        </div>
+
+        <h3>1.1 Why 100% Certainty Requires a Confidence Target (1 &minus; &alpha;)</h3>
+        <p>
+          Unless medical benefits are strictly capped, individual healthcare expenditures have an effectively unbounded upper tail, meaning <strong>no finite monthly contribution guarantees a 0% probability of deficit</strong> in a zero-reserve pool. In collective risk theory (Lundberg, 1903; Cram&eacute;r, 1930; Bowers et al., 1997), the administrator specifies a small tolerated shortfall probability <span class="math" data-tex="\alpha \in (0,1)">&alpha; &isin; (0, 1)</span> (confidence level <span class="math" data-tex="1 - \alpha">1 &minus; &alpha;</span>) and prices the monthly bill <span class="math" data-tex="B"><i>B</i></span> so that <span class="math" data-tex="\Pr(N B < T) \le \alpha">Pr(<i>N B</i> &lt; <i>T</i>) &le; &alpha;</span>.
+        </p>
+
+        <h3>1.2 The Square-Root Pooling Law (Central Limit Theorem)</h3>
+        <p>
+          For sufficiently large <span class="math" data-tex="N"><i>N</i></span>, the Central Limit Theorem implies <span class="math" data-tex="\bar{C} \approx \mathcal{N}(X, Y^2/N)"><i>C&#772;</i> &approx; Normal(<i>X</i>, <i>Y</i><sup>2</sup>/<i>N</i>)</span>, yielding the baseline single-month bill:
+        </p>
+
+        <div class="math-block" data-tex="B = X + z_{1-\alpha}\,\frac{Y}{\sqrt{N}}, \qquad \frac{B - X}{X} = \frac{z_{1-\alpha}\,(Y/X)}{\sqrt{N}}">
+          <i>B</i> = <i>X</i> + <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i> / &radic;<i>N</i>), &emsp; (<i>B</i> &minus; <i>X</i>) / <i>X</i> = <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i>/<i>X</i>) / &radic;<i>N</i>
+        </div>
+
+        <p>
+          where <span class="math" data-tex="z_{0.95} \approx 1.645"><i>z</i><sub>0.95</sub> &approx; 1.645</span>, <span class="math" data-tex="z_{0.99} \approx 2.326"><i>z</i><sub>0.99</sub> &approx; 2.326</span>, and <span class="math" data-tex="z_{0.999} \approx 3.090"><i>z</i><sub>0.999</sub> &approx; 3.090</span>. Empirical healthcare expenditure distributions&mdash;documented in the RAND Health Insurance Experiment (Manning et al., 1987) and national concentration analyses (Berk &amp; Monheit, 2001, where the top 1% of patients drive ~27% of all medical spending)&mdash;exhibit extreme coefficients of variation <span class="math" data-tex="\text{CV} = Y/X \in [3, 10]">CV = <i>Y</i>/<i>X</i> &isin; [3, 10]</span>, creating a heavy small-pool penalty whenever <span class="math" data-tex="N"><i>N</i></span> is small.
+        </p>
+
+        <h2>2. Four Structural Corrections for Real Medical Pools</h2>
+
+        <h3>2.1 Heavy Right-Skewness &amp; Cantelli's Bound</h3>
+        <p>
+          Because medical claims are skewed toward high-cost episodes (individual skewness <span class="math" data-tex="\gamma_1 = \mathbb{E}[(C_i-X)^3]/Y^3 \in [5, 40]">&gamma;<sub>1</sub> &isin; [5, 40]</span>), Normal quantiles underestimate tail deficits when <span class="math" data-tex="N"><i>N</i></span> is small or moderate. The <strong>Cornish&ndash;Fisher Normal-Power expansion</strong> (Cornish &amp; Fisher, 1938; Bowers et al., 1997) corrects the quantile to order <span class="math" data-tex="O(1/\sqrt{N})"><i>O</i>(1/&radic;<i>N</i>)</span>, while <strong>Cantelli's inequality</strong> (Cantelli, 1910) provides a strict distribution-free ceiling for any finite-variance claim distribution:
+        </p>
+
+        <div class="math-block" data-tex="B_{\text{CF}} \approx X + \left[z_{1-\alpha} + \frac{\gamma_1}{6\sqrt{N}}\left(z_{1-\alpha}^2 - 1\right)\right]\frac{Y}{\sqrt{N}}, \qquad B_{\text{Cantelli}} = X + \sqrt{\frac{1-\alpha}{\alpha}}\,\frac{Y}{\sqrt{N}}.">
+          <i>B</i><sub>CF</sub> &approx; <i>X</i> + [<i>z</i><sub>1&minus;&alpha;</sub> + (&gamma;<sub>1</sub> / 6&radic;<i>N</i>)(<i>z</i><sub>1&minus;&alpha;</sub><sup>2</sup> &minus; 1)] &middot; (<i>Y</i> / &radic;<i>N</i>), &emsp; <i>B</i><sub>Cantelli</sub> = <i>X</i> + &radic;((1&minus;&alpha;)/&alpha;) &middot; (<i>Y</i> / &radic;<i>N</i>)
+        </div>
+
+        <h3>2.2 Multi-Month Survival &amp; Contingency Reserves (R<sub>0</sub>)</h3>
+        <p>
+          A 99%-safe single month with zero carried reserve still leaves a <span class="math" data-tex="1 - 0.99^{12} \approx 11.4\%">1 &minus; 0.99<sup>12</sup> &approx; 11.4%</span> chance of at least one deficit month per year. Conversely, if the pool holds an <strong>initial contingency reserve <span class="math" data-tex="R_0 > 0"><i>R</i><sub>0</sub> &gt; 0</span></strong> and retains monthly surpluses, the Cram&eacute;r&ndash;Lundberg diffusion approximation (Cram&eacute;r, 1930; Dickson, 2016) gives an ultimate ruin probability <span class="math" data-tex="\psi(R_0) \approx \exp(-2(B-X)R_0 / Y^2)">&psi;(<i>R</i><sub>0</sub>) &approx; exp(&minus;2(<i>B</i>&minus;<i>X</i>)<i>R</i><sub>0</sub> / <i>Y</i><sup>2</sup>)</span>. Requiring <span class="math" data-tex="\psi(R_0) \le \alpha">&psi;(<i>R</i><sub>0</sub>) &le; &alpha;</span> slashes the ongoing monthly loading from <span class="math" data-tex="O(1/\sqrt{N})"><i>O</i>(1/&radic;<i>N</i>)</span> to <span class="math" data-tex="O(1/N)"><i>O</i>(1/<i>N</i>)</span> when <span class="math" data-tex="R_0 = m N X"><i>R</i><sub>0</sub> = <i>m N X</i></span>:
+        </p>
+
+        <div class="math-block" data-tex="B_{\text{res}} \approx X + \frac{\ln(1/\alpha)}{2 R_0}\,Y^2 = X\left(1 + \frac{\ln(1/\alpha)}{2 m N}\,\text{CV}^2\right).">
+          <i>B</i><sub>res</sub> &approx; <i>X</i> + [ln(1/&alpha;) / (2<i>R</i><sub>0</sub>)] &middot; <i>Y</i><sup>2</sup> = <i>X</i> [1 + ln(1/&alpha;) &middot; CV<sup>2</sup> / (2 <i>m N</i>)]
+        </div>
+
+        <h3>2.3 Systemic Correlation (&rho; &gt; 0) &amp; Administrative Expenses</h3>
+        <p>
+          Seasonal epidemics, provider fee hikes, and currency/pharmaceutical inflation induce positive pairwise correlation <span class="math" data-tex="\rho > 0">&rho; &gt; 0</span> across members, replacing <span class="math" data-tex="Y/\sqrt{N}"><i>Y</i>/&radic;<i>N</i></span> with <span class="math" data-tex="Y\sqrt{(1-\rho)/N + \rho}"><i>Y</i>&radic;((1&minus;&rho;)/<i>N</i> + &rho;)</span>&mdash;which floors at <span class="math" data-tex="\sqrt{\rho}\,Y">&radic;&rho;&middot;<i>Y</i></span> even as <span class="math" data-tex="N \to \infty"><i>N</i> &rarr; &infin;</span>. Adding fixed administrative expense <span class="math" data-tex="A"><i>A</i></span> and proportional overhead <span class="math" data-tex="e"><i>e</i></span> scales the gross bill to <span class="math" data-tex="B_{\text{total}} = (B + A)/(1 - e)"><i>B</i><sub>total</sub> = (<i>B</i> + <i>A</i>)/(1 &minus; <i>e</i>)</span>.
+        </p>
+
+        <h2>3. Rare Catastrophic Treatments (n &lt; N/1000, Z &gt; 10,000&middot;X) &amp; Stop-Loss Insurance</h2>
+
+        <h3>3.1 The Scale Paradox of Rare Ultra-Costly Therapies</h3>
+        <p>
+          Suppose <span class="math" data-tex="\bar{n} = \mathbb{E}[n] < N/1000"><i>n&#772;</i> = E[<i>n</i>] &lt; <i>N</i>/1000</span> cases per year require treatments costing <span class="math" data-tex="Z > 10{,}000\,X"><i>Z</i> &gt; 10,000<i>X</i></span> (biologics, oncology, transplants, gene therapies). Although annual incidence <span class="math" data-tex="\bar{n}/N < 10^{-3}"><i>n&#772;</i>/<i>N</i> &lt; 10<sup>&minus;3</sup></span> is tiny, severity <span class="math" data-tex="Z/X > 10^4"><i>Z</i>/<i>X</i> &gt; 10<sup>4</sup></span> is huge, so their product is of order unity:
+        </p>
+
+        <div class="math-block" data-tex="\mu_{\text{cat}} = \frac{\bar{n}\,\mathbb{E}[Z]}{12\,N} = \frac{5}{6}\left(\frac{\bar{n}}{N/1000}\right)\left(\frac{\mathbb{E}[Z]}{10{,}000\,X}\right) X.">
+          &mu;<sub>cat</sub> = (<i>n&#772;</i> &middot; E[<i>Z</i>]) / (12 <i>N</i>) = (5/6) &middot; [<i>n&#772;</i> / (<i>N</i>/1000)] &middot; [E[<i>Z</i>] / (10,000<i>X</i>)] &middot; <i>X</i>
+        </div>
+
+        <p>
+          Without insurance, monthly catastrophic arrivals follow a sparse Poisson process <span class="math" data-tex="\lambda_{\text{mo}} = \bar{n}/12 < N/12{,}000">&lambda;<sub>mo</sub> = <i>n&#772;</i>/12 &lt; <i>N</i>/12,000</span>. For any pool with <span class="math" data-tex="N < 10{,}000"><i>N</i> &lt; 10,000</span>, <strong>a single catastrophic case costs more than 100% of the entire population's monthly routine budget <span class="math" data-tex="N X"><i>N X</i></span></strong>, shattering both the Central Limit Theorem and un-reinsured reserve funds.
+        </p>
+
+        <h3>3.2 Pricing with a Catastrophic Stop-Loss Insurance Contract</h3>
+        <p>
+          An insurer diversifies catastrophic arrivals across a broad portfolio of pools (Borch, 1962; Arrow, 1974) and charges a deterministic monthly capitated premium per member <span class="math" data-tex="P_{\text{ins}} = (1 + \eta)\frac{\bar{n}\,\mathbb{E}[Z]}{12\,N}"><i>P</i><sub>ins</sub> = (1 + &eta;) <i>n&#772;</i> E[<i>Z</i>] / (12<i>N</i>)</span>, where <span class="math" data-tex="\eta">&eta;</span> is the commercial loading. When <span class="math" data-tex="(X, Y)">(<i>X</i>, <i>Y</i>)</span> measure routine care (excluding <span class="math" data-tex="Z"><i>Z</i></span>), full catastrophic insurance yields:
+        </p>
+
+        <div class="math-block" data-tex="B = X + (1 + \eta)\,\frac{\bar{n}\,\mathbb{E}[Z]}{12\,N} + z_{1-\alpha}\,\frac{Y}{\sqrt{N}}.">
+          <i>B</i> = <i>X</i> + (1 + &eta;) &middot; [<i>n&#772;</i> E[<i>Z</i>] / (12<i>N</i>)] + <i>z</i><sub>1&minus;&alpha;</sub> &middot; (<i>Y</i> / &radic;<i>N</i>)
+        </div>
+
+        <p>
+          (If <span class="math" data-tex="X"><i>X</i></span> and <span class="math" data-tex="Y"><i>Y</i></span> were measured from all-in historical totals that already included <span class="math" data-tex="Z"><i>Z</i></span>, <span class="math" data-tex="1+\eta">1 + &eta;</span> is replaced by <span class="math" data-tex="\eta">&eta;</span> and <span class="math" data-tex="Y"><i>Y</i></span> drops to <span class="math" data-tex="Y_{\text{reg}} = \sqrt{Y^2 - \bar{n}\,\mathbb{E}[Z^2]/(12N)}"><i>Y</i><sub>reg</sub> = &radic;(<i>Y</i><sup>2</sup> &minus; <i>n&#772;</i> E[<i>Z</i><sup>2</sup>]/(12<i>N</i>))</span>.)
+        </p>
+
+        <h3>3.3 Contractual Traps: Coinsurance, Policy Caps &amp; Reimbursement Lags</h3>
+        <ul>
+          <li><strong>Modest Attachment Deductibles (<span class="math" data-tex="D \sim 50\,X"><i>D</i> &sim; 50<i>X</i></span>) Are Benign:</strong> Retaining a small fixed deductible per catastrophic case barely alters <span class="math" data-tex="Y_{\text{eff}}"><i>Y</i><sub>eff</sub></span> while avoiding insurer loading <span class="math" data-tex="\eta">&eta;</span> on the first <span class="math" data-tex="D"><i>D</i></span> units.</li>
+          <li><strong>Percentage Coinsurance (<span class="math" data-tex="c > 0"><i>c</i> &gt; 0</span>) Is Dangerous:</strong> Retaining even <span class="math" data-tex="c = 10\%"><i>c</i> = 10%</span> of <span class="math" data-tex="Z = 12{,}000\,X"><i>Z</i> = 12,000<i>X</i></span> re-exposes the pool to discrete <span class="math" data-tex="1{,}200\,X">1,200<i>X</i></span> Poisson jumps, costing far more in required solvency margin than the 10% premium discount.</li>
+          <li><strong>Pay-and-Reimburse Cash-Flow Ruin (<span class="math" data-tex="\tau_{\text{lag}} > 0">&tau;<sub>lag</sub> &gt; 0</span>):</strong> If the pool must pay providers <span class="math" data-tex="Z"><i>Z</i></span> upfront and wait 1&ndash;3 months for insurer reimbursement, an actuarially solvent pool can suffer immediate cash default unless it negotiates <strong>direct insurer-to-provider settlement</strong> or holds a dedicated credit line <span class="math" data-tex="L_{\text{cash}} \ge k_{1-\alpha}(\lambda_{\text{lag}})\,Z"><i>L</i><sub>cash</sub> &ge; <i>k</i><sub>1&minus;&alpha;</sub>(&lambda;<sub>lag</sub>)&middot;<i>Z</i></span>.</li>
+        </ul>
+
+        <!-- Worked Examples with One-Click Simulator Loader -->
+        <h2 id="worked-examples">4. Worked Numerical Examples</h2>
+        <p>Click <strong>Load in Simulator &uarr;</strong> on any case study below to populate the dashboard with its exact parameters and inspect 36-month Monte Carlo trajectories.</p>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Example 1: Micro Pool Penalty &amp; Skewness (N = 100, Routine Care)</h3>
+            <button type="button" class="btn-load-example" data-preset="micro_pool">Load in Simulator &uarr;</button>
+          </div>
+          <p>
+            With <span class="math" data-tex="N = 100"><i>N</i> = 100</span>, <span class="math" data-tex="X = 100"><i>X</i> = 100</span>, <span class="math" data-tex="Y = 500"><i>Y</i> = 500</span> (<span class="math" data-tex="\text{CV}=5">CV = 5</span>), and skewness <span class="math" data-tex="\gamma_1 = 15">&gamma;<sub>1</sub> = 15</span> at 99% monthly confidence (zero reserve, no catastrophic tier), naive CLT suggests <strong>216.32</strong> (+116.3%), whereas Cornish&ndash;Fisher skewness adjustment requires <strong>271.47</strong> (+171.5%) and Cantelli's distribution-free bound demands <strong>597.49</strong>. At <span class="math" data-tex="N = 2{,}500"><i>N</i> = 2,500</span>, holding a 1-month reserve (<span class="math" data-tex="R_0 = 250{,}000"><i>R</i><sub>0</sub> = 250,000</span>) drops the ongoing Lundberg bill to <strong>102.30</strong> (+2.3%).
+          </p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Example 2: Mid-Size University Pool (N = 5,000) &mdash; Stop-Loss Insured vs. Uninsured</h3>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn-load-example" data-preset="mid_insured">Load Insured &uarr;</button>
+              <button type="button" class="btn-load-example" style="background:#b45309; border-color:#b45309;" data-preset="mid_uninsured">Load Uninsured &uarr;</button>
+            </div>
+          </div>
+          <p>
+            With <span class="math" data-tex="N = 5{,}000"><i>N</i> = 5,000</span>, routine <span class="math" data-tex="X = 100, Y = 400"><i>X</i> = 100, <i>Y</i> = 400</span>, and <span class="math" data-tex="\bar{n} = 2.5"><i>n&#772;</i> = 2.5</span> catastrophic cases/year (<span class="math" data-tex="0.5/1000">0.5 per 1,000/yr</span>) at <span class="math" data-tex="Z = 12{,}000\,X = 1{,}200{,}000"><i>Z</i> = 1,200,000</span>:
+          </p>
+          <ul>
+            <li><strong>Uninsured (zero reserve):</strong> Monthly Poisson rate <span class="math" data-tex="\lambda_{\text{mo}} = 0.2083">&lambda;<sub>mo</sub> = 0.2083</span> has a <span class="math" data-tex="1.89\% > 1\%">1.89% &gt; 1%</span> chance of 2+ cases in one month (480.00/member), requiring <strong>B &approx; 593.16</strong>.</li>
+            <li><strong>With Stop-Loss Contract (<span class="math" data-tex="\eta = 25\%">&eta; = 25%</span>):</strong> Pure catastrophic cost is <span class="math" data-tex="\mu_{\text{cat}} = 50.00">&mu;<sub>cat</sub> = 50.00</span>; insurer premium is <span class="math" data-tex="P_{\text{ins}} = 62.50"><i>P</i><sub>ins</sub> = 62.50</span>; routine 99% CLT bill is 113.16 &rarr; <strong>B = 175.66</strong> (or <strong>163.24</strong> when backed by a 1-month routine reserve <span class="math" data-tex="R_0 = 500{,}000"><i>R</i><sub>0</sub> = 500,000</span>).</li>
+          </ul>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Example 3: The Coinsurance (c = 10%) &amp; 2-Month Reimbursement Lag Trap</h3>
+            <button type="button" class="btn-load-example" data-preset="coinsurance_lag">Load in Simulator &uarr;</button>
+          </div>
+          <p>
+            Accepting a 10% coinsurance share (<span class="math" data-tex="c = 0.10"><i>c</i> = 0.10</span>) saves only 6.25/month on <span class="math" data-tex="P_{\text{ins}}"><i>P</i><sub>ins</sub></span> while re-introducing 120,000 per-case jumps (+48.00/month zero-reserve buffer). Worse, if the contract reimburses on a <strong>2-month lag</strong> rather than settling directly with providers, a pool starting with 1 month of cash reserve (<span class="math" data-tex="R_0 = 500{,}000"><i>R</i><sub>0</sub> = 500,000</span>) suffers immediate working-capital default (<span class="math" data-tex="-700{,}000">&minus;700,000</span> cash shortfall) on the first <span class="math" data-tex="1{,}200{,}000">1,200,000</span> invoice&mdash;an event with 91.8% probability in year 1 alone.
+          </p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-box-header">
+            <h3>Example 4: Large Regional Pool (N = 100,000) Under Systemic Correlation (&rho; = 0.015)</h3>
+            <button type="button" class="btn-load-example" data-preset="large_corr">Load in Simulator &uarr;</button>
+          </div>
+          <p>
+            At <span class="math" data-tex="N = 100{,}000"><i>N</i> = 100,000</span>, independent routine risk nearly vanishes (<span class="math" data-tex="400/\sqrt{100{,}000} = 1.26">400/&radic;100,000 = 1.26</span>, requiring just +2.94 safety margin). Introducing mild correlation <span class="math" data-tex="\rho = 0.015">&rho; = 0.015</span> (epidemic wave or broad drug-price shock) raises per-capita SD to <strong>49.01</strong>, multiplying the required 99% safety margin nearly 17-fold to <strong>+114.01</strong> (<span class="math" data-tex="B = 276.51"><i>B</i> = 276.51</span>).
+          </p>
+        </div>
+
+        <!-- Verified Academic Bibliography -->
+        <h2 id="bibliography">5. Bibliography</h2>
+        <ol class="bib-list">
+          <li>
+            <strong>Arrow, K. J. (1963).</strong> Uncertainty and the welfare economics of medical care. <em>The American Economic Review</em>, 53(5), 941&ndash;973.
+            <a href="https://www.jstor.org/stable/1812044" target="_blank" rel="noopener">JSTOR: 1812044</a> (Reprinted in <em>Bulletin of the World Health Organization</em>, 2004, 82(2), 141&ndash;149; PMCID: PMC2585909).
+          </li>
+          <li>
+            <strong>Arrow, K. J. (1974).</strong> Optimal insurance and generalized deductibles. <em>Scandinavian Actuarial Journal</em>, 1974(1), 1&ndash;42.
+            <a href="https://doi.org/10.1080/03461238.1974.10408659" target="_blank" rel="noopener">doi:10.1080/03461238.1974.10408659</a>
+          </li>
+          <li>
+            <strong>Berk, M. L., &amp; Monheit, A. C. (2001).</strong> The concentration of health care expenditures, revisited. <em>Health Affairs</em>, 20(2), 9&ndash;18.
+            <a href="https://doi.org/10.1377/hlthaff.20.2.9" target="_blank" rel="noopener">doi:10.1377/hlthaff.20.2.9</a>
+          </li>
+          <li>
+            <strong>Borch, K. (1962).</strong> Equilibrium in a reinsurance market. <em>Econometrica</em>, 30(3), 424&ndash;444.
+          </li>
+          <li>
+            <strong>Bowers, N. L., Gerber, H. U., Hickman, J. C., Jones, D. A., &amp; Nesbitt, C. J. (1997).</strong> <em>Actuarial Mathematics</em> (2nd ed.). Schaumburg, IL: Society of Actuaries. ISBN 978-0-938959-46-5.
+          </li>
+          <li>
+            <strong>Cantelli, F. P. (1910).</strong> Intorno ad un teorema fondamentale della teoria del rischio. <em>Bollettino dell'Associazione degli Attuari Italiani</em>, 1&ndash;23.
+          </li>
+          <li>
+            <strong>Cornish, E. A., &amp; Fisher, R. A. (1938).</strong> Moments and cumulants in the specification of distributions. <em>Revue de l'Institut International de Statistique / Review of the International Statistical Institute</em>, 5(4), 307&ndash;320.
+            <a href="https://doi.org/10.2307/1400905" target="_blank" rel="noopener">doi:10.2307/1400905</a>
+          </li>
+          <li>
+            <strong>Cram&eacute;r, H. (1930).</strong> <em>On the Mathematical Theory of Risk</em>. Skandia Jubilee Volume. Stockholm: Centraltryckeriet.
+          </li>
+          <li>
+            <strong>Dickson, D. C. M. (2016).</strong> <em>Insurance Risk and Ruin</em> (2nd ed.). Cambridge: Cambridge University Press. ISBN 978-1-107-15460-5.
+            <a href="https://doi.org/10.1017/9781316650776" target="_blank" rel="noopener">doi:10.1017/9781316650776</a>
+          </li>
+          <li>
+            <strong>Klugman, S. A., Panjer, H. H., &amp; Willmot, G. E. (2019).</strong> <em>Loss Models: From Data to Decisions</em> (5th ed.). Hoboken, NJ: John Wiley &amp; Sons. ISBN 978-1-119-52375-8.
+          </li>
+          <li>
+            <strong>Lundberg, F. (1903).</strong> <em>I. Approximerad Framst&auml;llning af Sannolikhetsfunktionen. II. &Aring;terf&ouml;rs&auml;kring af Kollektivrisker</em> (Doctoral dissertation, Uppsala University). Uppsala: Almqvist &amp; Wiksell.
+          </li>
+          <li>
+            <strong>Manning, W. G., Newhouse, J. P., Duan, N., Keeler, E. B., Leibowitz, A., &amp; Marquis, M. S. (1987).</strong> Health insurance and the demand for medical care: Evidence from a randomized experiment. <em>The American Economic Review</em>, 77(3), 251&ndash;277.
+          </li>
+        </ol>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    Actuarial Risk Pool Simulation &amp; Article &mdash; Zero-dependency static HTML/CSS/JS build for offline and static web hosting.
+  </footer>
+
+  <script src="simulation.js"></script>
+</body>
+</html>
